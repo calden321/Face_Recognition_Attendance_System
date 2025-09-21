@@ -66,14 +66,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 <select required name="course" id="courseSelect" onChange="updateUnits()">
                     <option value="" selected>Select Course</option>
-                    <option value="BINCT">BACHELOR OF INFORMATION AND
-                        COMMUNICATIONS TECHNOLOGY</option>
-                    <option value="DIIAD">DIPLOMA IN
-                        INFORMATION AND COMMUNICATION
-                        TECHNOLOGY IN APPLICATIONS
-                        DEVELOPMENTe</option>
-                    <option value="DIIBA">Diploma in Information and Communication Technology in Business Analysis
-                    </option>
+                    <option value="BINCT_Y1">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 1)</option>
+                    <option value="BINCT_Y2">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 2)</option>
+                    <option value="BINCT_Y3">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 3)</option>
+                    <option value="DICTAD_Y1">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 1)</option>
+                    <option value="DICTAD_Y2">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 2)</option>
+                    <option value="DICTAD_Y3">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 3)</option>
                 </select>
 
                 <select required name="unit" id="unitSelect">
@@ -82,11 +80,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <select required name="venue" id="venueSelect" onChange="updateTable()">
                     <option value="" selected disabled>Select Venue</option>
-                    <option value="Auditorium">Auditorium</option>
-                    <option value="Lab1">Computer Lab 1</option>
-                    <option value="Lab2">Computer Lab 2</option>
-                    <option value="Room101">Room 101</option>
-                    <option value="Room102">Room 102</option>
+                    
+                    <optgroup label="Ritson Campus">
+                        <option value="DC1010">DC1010</option>
+                        <option value="DC1011">DC1011</option>
+                        <option value="DC1012">DC1012</option>
+                        <option value="DB1010">DB1010</option>
+                        <option value="DB1011">DB1011</option>
+                        <option value="DB1012">DB1012</option>
+                        <option value="LAB1">LAB 1</option>
+                        <option value="LAB2">LAB 2</option>
+                        <option value="LAB3">LAB 3</option>
+                    </optgroup>
+                    
+                    <optgroup label="Steve Biko Campus">
+                        <option value="BS2204">BS2204</option>
+                        <option value="BS2203">BS2203</option>
+                        <option value="BS2104">BS2104</option>
+                        <option value="BS2103">BS2103</option>
+                    </optgroup>
                 </select>
             </form>
             <div class="attendance-button">
@@ -108,17 +120,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <script>
         const courseToUnits = {
-            "BINCT": ["CS101", "CS102", "CS103", "CS104", "CS105"],
-            "DIIAD": ["CS103", "CS104"],
-            "DIIBA": ["CS101", "CS103"]
+            "BINCT_Y1": ["INCP101", "DSTR101", "MCMA101", "SWDF101", "MCMB101", "SYSF101"],
+            "BINCT_Y2": ["LWLF101", "NOPS201", "PRLN201", "ALDS201", "INFM201", "ENSP101"],
+            "BINCT_Y3": ["PBDV301", "IPRT301", "RESK301", "PRJT302", "SFEN301", "BSIT301"],
+            "DICTAD_Y1": ["FCSC101", "APDA101", "OSYS101", "CSTN101", "APDP101", "APDB101"],
+            "DICTAD_Y2": ["MCMP201", "ITPM101", "INMA201", "CMEP101", "ISYB201", "APDP201"],
+            "DICTAD_Y3": ["HCIN101", "TIPP301", "ISYA301", "ENSP1", "ISYB301", "APDB301"]
         };
 
         const unitNames = {
-            "CS101": "Introduction to Computer Science",
-            "CS102": "Data Structures",
-            "CS103": "Database Systems",
-            "CS104": "Web Development",
-            "CS105": "Artificial Intelligence"
+            "INCP101": "Introduction to Computing",
+            "DSTR101": "Discrete Structures",
+            "MCMA101": "Mathematics for Computing IA",
+            "SWDF101": "Software Development Fundamentals",
+            "MCMB101": "Mathematics for Computing IB",
+            "SYSF101": "Systems Fundamentals",
+            "LWLF101": "Law for Life",
+            "NOPS201": "Networks and Operating Systems II",
+            "PRLN201": "Programming Languages II",
+            "ALDS201": "Algorithms and Data Structures II",
+            "INFM201": "Information Management II",
+            "ENSP101": "Entrepreneurial Spirit",
+            "PBDV301": "Platform Based Development III",
+            "IPRT301": "Integrative Programming & Technology III",
+            "RESK301": "Research Skills",
+            "PRJT302": "Project III",
+            "SFEN301": "Software Engineering III",
+            "BSIT301": "Business Intelligence III",
+            "FCSC101": "Fundamentals of Computer Security",
+            "APDA101": "Applications Development IA",
+            "OSYS101": "Operating Systems",
+            "CSTN101": "Cornerstone 101",
+            "APDP101": "Applications Development Project I",
+            "APDB101": "Applications Development IB",
+            "MCMP201": "Mobile Computing IIA",
+            "ITPM101": "IT Project Management",
+            "INMA201": "Information Management",
+            "CMEP101": "Community Engagement Project",
+            "ISYB201": "Information Systems IIB",
+            "APDP201": "Applications Development Project II",
+            "HCIN101": "Human Computer Interaction",
+            "TIPP301": "Theory of ICT Professional Practice III",
+            "ISYA301": "Information Systems IIIA",
+            "ENSP1": "Entrepreneurial Spirit",
+            "ISYB301": "Information Systems IIIB",
+            "APDB301": "Applications Development IIIB"
         };
 
         function updateUnits() {

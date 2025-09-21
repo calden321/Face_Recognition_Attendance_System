@@ -1,64 +1,72 @@
 <?php
 
 //handle user login logics 
-
-
-
 $errors = [];
-
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
     $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL);
     $password = $_POST['password'];
     $userType = $_POST['user_type'];
 
+    // Validate email format
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Invalid email format';
+    } else {
+        // Validate dut4life.ac.za email domain
+        $domain = substr(strrchr($email, "@"), 1);
+        if (strtolower($domain) !== 'dut4life.ac.za') {
+            $errors['email'] = 'Only @dut4life.ac.za emails are allowed';
+        }
     }
 
     if (empty($password)) {
         $errors['password'] = 'Password cannot be empty';
     }
 
-    if (!empty($errors)) {
-        $_SESSION['errors'] = $errors;
-        exit();
+    if (empty($userType)) {
+        $errors['user_type'] = 'Please select user type';
     }
-    if ($userType == "administrator") {
-        $stmt = $pdo->prepare("SELECT * FROM tbladmin WHERE emailAddress = :email");
-    } elseif ($userType == "lecture") {
-        $stmt = $pdo->prepare("SELECT * FROM tbllecture WHERE emailAddress = :email");
+
+    // Only proceed with database check if there are no validation errors
+    if (empty($errors)) {
+        if ($userType == "administrator") {
+            $stmt = $pdo->prepare("SELECT * FROM tbladmin WHERE emailAddress = :email");
+        } elseif ($userType == "lecture") {
+            $stmt = $pdo->prepare("SELECT * FROM tbllecture WHERE emailAddress = :email");
+        }
+        
+        $stmt->execute(['email' => $email]);
+        $user = $stmt->fetch();
+
+        if ($user && password_verify($password, $user['password'])) {
+            $_SESSION['user'] = [
+                'id' => $user['Id'],
+                'email' => $user['emailAddress'],
+                'name' => $user['firstName'],
+                'role' => $userType,
+            ];
+
+            header('Location: home');
+            exit();
+        } else {
+            $errors['login'] = 'Invalid email or password';
+        }
     }
-    $stmt->execute(['email' => $email]);
-    $user = $stmt->fetch();
-
-  
-    if ($user && password_verify($password, $user['password'])) {
-
-        $_SESSION['user'] = [
-            'id' => $user['Id'],
-            'email' => $user['emailAddress'],
-            'name' => $user['firstName'],
-            'role' => $userType,
-        ];
-
-        header('Location: home');
-        exit();
-    } else {
-        $errors['login'] = 'Invalid email or password';
-        $_SESSION['errors'] = $errors;
-    }
+    
+    // Store errors in session for display (but don't exit)
+    $_SESSION['errors'] = $errors;
 }
+
+// Retrieve errors from session if they exist
 if (isset($_SESSION['errors'])) {
     $errors = $_SESSION['errors'];
+    // Clear the errors from session after retrieving them
+    unset($_SESSION['errors']);
 }
 
-
-function display_error($error, $is_main = false)
-{
+function display_error($error, $is_main = false) {
     global $errors;
     if (isset($errors["{$error}"])) {
-
         echo '<div class="' . ($is_main ? 'error-main' : 'error') . '">
                   <p>' . $errors["{$error}"] . '</p>
            </div>';

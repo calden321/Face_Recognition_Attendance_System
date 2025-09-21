@@ -148,7 +148,7 @@ if (isset($_POST['addStudent'])) {
                     <div>
                         <div>
                             <input type="text" name="firstName" placeholder="First Name">
-                            <input type="text" name="lastName" " placeholder=" Last Name">
+                            <input type="text" name="lastName" placeholder="Last Name">
                             <input type="email" name="email" placeholder="Email Address">
                             <input type="text" required id="registrationNumber" name="registrationNumber"
                                 placeholder="Registration Number"> <br>
@@ -163,13 +163,12 @@ if (isset($_POST['addStudent'])) {
 
                             <select required name="course">
                                 <option value="" selected>Select Course</option>
-                                <option value="BINCT">BACHELOR OF INFORMATION AND
-                                    COMMUNICATIONS TECHNOLOGY</option>
-                                <option value="DIIAD">DIPLOMA IN
-                                    INFORMATION AND COMMUNICATION
-                                    TECHNOLOGY IN APPLICATIONS
-                                    DEVELOPMENTe</option>
-                                <option value="DIIBA">Diploma in Information and Communication Technology in Business Analysis</option>
+                                <option value="BINCT_Y1">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 1)</option>
+                                <option value="BINCT_Y2">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 2)</option>
+                                <option value="BINT_Y3">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 3)</option>
+                                <option value="DICTAD_Y1">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 1)</option>
+                                <option value="DICTAD_Y2">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 2)</option>
+                                <option value="DICTAD_Y3">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 3)</option>
                             </select>
                         </div>
                         <div>

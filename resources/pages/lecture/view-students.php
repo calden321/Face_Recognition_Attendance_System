@@ -1,168 +1,271 @@
 <?php
 
-$courseCode = isset($_GET['course']) ? $_GET['course'] : '';
-$unitCode = isset($_GET['unit']) ? $_GET['unit'] : '';
+if (isset($_POST['addStudent'])) {
+    $firstName = htmlspecialchars(trim($_POST['firstName']));
+    $lastName = htmlspecialchars(trim($_POST['lastName']));
+    $email = filter_var(trim($_POST['email']), FILTER_VALIDATE_EMAIL);
+    $registrationNumber = htmlspecialchars(trim($_POST['registrationNumber']));
+    $courseCode = htmlspecialchars(trim($_POST['course']));
+    $faculty = htmlspecialchars(trim($_POST['faculty']));
+    $dateRegistered = date("Y-m-d");
 
-$studentRows = fetchStudentRecordsFromDatabase($courseCode, $unitCode);
+    // Validate dut4life.ac.za email domain
+    $isValidDomain = false;
+    if ($email) {
+        $domain = substr(strrchr($email, "@"), 1);
+        $isValidDomain = (strtolower($domain) === 'dut4life.ac.za');
+    }
 
-$coursename = "";
-if (!empty($courseCode)) {
-    $coursename_query = "SELECT name FROM tblcourse WHERE courseCode = '$courseCode'";
-    $result = fetch($coursename_query);
-    foreach ($result as $row) {
+    if ($email && $firstName && $lastName && $registrationNumber && $courseCode && $faculty && $isValidDomain) {
+        $imageFileNames = []; // Array to hold image file names
 
-        $coursename = $row['name'];
+        // Process and save images
+        $folderPath = "resources/labels/{$registrationNumber}/";
+        if (!file_exists($folderPath)) {
+            mkdir($folderPath, 0777, true);
+        }
+
+        for ($i = 1; $i <= 5; $i++) {
+            if (isset($_POST["capturedImage$i"])) {
+                $base64Data = explode(',', $_POST["capturedImage$i"])[1];
+                $imageData = base64_decode($base64Data);
+                $fileName = "{$registrationNumber}_image{$i}.png";
+                $labelName = "{$i}.png";
+                file_put_contents("{$folderPath}{$labelName}", $imageData);
+                $imageFileNames[] = $fileName;
+            }
+        }
+
+        // Convert image file names to JSON
+        $imagesJson = json_encode($imageFileNames);
+
+        // Check for duplicate registration number
+        $checkQuery = $pdo->prepare("SELECT COUNT(*) FROM tblstudents WHERE registrationNumber = :registrationNumber");
+        $checkQuery->execute([':registrationNumber' => $registrationNumber]);
+        $count = $checkQuery->fetchColumn();
+
+        if ($count > 0) {
+            $_SESSION['message'] = "Student with the given Registration No: $registrationNumber already exists!";
+        } else {
+            // Insert new student with images stored as JSON
+            $insertQuery = $pdo->prepare("
+                INSERT INTO tblstudents 
+                (firstName, lastName, email, registrationNumber, faculty, courseCode, studentImage, dateRegistered) 
+                VALUES 
+                (:firstName, :lastName, :email, :registrationNumber, :faculty, :courseCode, :studentImage, :dateRegistered)
+            ");
+
+            $insertQuery->execute([
+                ':firstName' => $firstName,
+                ':lastName' => $lastName,
+                ':email' => $email,
+                ':registrationNumber' => $registrationNumber,
+                ':faculty' => $faculty,
+                ':courseCode' => $courseCode,
+                ':studentImage' => $imagesJson, // Store JSON array of image file names
+                ':dateRegistered' => $dateRegistered
+            ]);
+
+            $_SESSION['message'] = "Student: $registrationNumber added successfully!";
+        }
+    } else {
+        if (!$isValidDomain && $email) {
+            $_SESSION['message'] = "Invalid email domain. Only dut4life.ac.za emails are allowed.";
+        } else {
+            $_SESSION['message'] = "Invalid input. Please check your data.";
+        }
     }
 }
-$unitname = "";
-if (!empty($unitCode)) {
-    $unitname_query = "SELECT name FROM tblunit WHERE unitCode = '$unitCode'";
-    $result = fetch($unitname_query);
-    foreach ($result as $row) {
-
-        $unitname = $row['name'];
-    }
-}
-
 
 ?>
-
-
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link href="resources/images/logo/attnlg.png" rel="icon">
-    <title>lecture Dashboard</title>
-    <link rel="stylesheet" href="resources/assets/css/styles.css">
+    <title>AMS - Dashboard</title>
+    <link rel="stylesheet" href="resources/assets/css/admin_styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.2.0/remixicon.css" rel="stylesheet">
 </head>
 
 <body>
     <?php include 'includes/topbar.php'; ?>
-    <section class="main">
+
+    <section class=main>
+
         <div class="main--content">
-            <form class="lecture-options" id="selectForm">
-                <!-- Changed the course dropdown onChange to updateUnits() -->
-                <select required name="course" id="courseSelect" onChange="updateUnits()">
-                    <option value="" selected>Select Course</option>
-                    <option value="BINCT">BACHELOR OF INFORMATION AND
-                        COMMUNICATIONS TECHNOLOGY</option>
-                    <option value="DIIAD">DIPLOMA IN
-                        INFORMATION AND COMMUNICATION
-                        TECHNOLOGY IN APPLICATIONS
-                        DEVELOPMENT</option>
-                    <option value="DIIBA">Diploma in Information and Communication Technology in Business Analysis
-                    </option>
-                </select>
-
-                <!-- Changed the unit dropdown to have no initial options. They will be populated dynamically -->
-                <select required name="unit" id="unitSelect" onChange="updateTable()">
-                    <option value="" selected disabled>Select Module</option>
-                    <!-- Options will be populated dynamically by JavaScript -->
-                </select>
-            </form>
-
+            <div id="overlay"></div>
+            <?php showMessage(); ?>
             <div class="table-container">
-                <div class="title">
-                    <h2 class="section--title">Students List</h2>
+
+                <div class="title" id="showButton">
+                    <h2 class="section--title">Students</h2>
+                    <button class="add"><i class="ri-add-line"></i>Add Student</button>
                 </div>
-                <div class="table attendance-table" id="attendaceTable">
+
+                <div class="table">
                     <table>
                         <thead>
                             <tr>
                                 <th>Registration No</th>
-                                <th>First Name</th>
-                                <th>Last Name</th>
+                                <th>Name</th>
+                                <th>Faculty</th>
+                                <th>Course</th>
                                 <th>Email</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php 
-                            // Only display data if course is selected
-                            if (isset($courseCode)) {
-                                $query = "SELECT * FROM tblstudents WHERE courseCode = '$courseCode'";
-                                $result = fetch($query);
-                                if ($result) {
-                                    foreach ($result as $row) {
-                                        echo "<tr>";
-                                        echo "<td>" . $row['registrationNumber'] . "</td>";
-                                        echo "<td>" . $row['firstName'] . "</td>";
-                                        echo "<td>" . $row['lastName'] . "</td>";
-                                        echo "<td>" . $row['email'] . "</td>";
-                                        echo "</tr>";
-                                    }
-                                } else {
-                                    echo "<tr><td colspan='4'>No students found for the selected course</td></tr>";
+                            <?php
+                            $sql = "SELECT * FROM tblstudents";
+                            $result = fetch($sql);
+                            if ($result) {
+                                foreach ($result as $row) {
+                                    echo "<tr id='rowstudents{$row["Id"]}'>";
+                                    echo "<td>" . $row["registrationNumber"] . "</td>";
+                                    echo "<td>" . $row["firstName"] . "</td>";
+                                    echo "<td>" . $row["faculty"] . "</td>";
+                                    echo "<td>" . $row["courseCode"] . "</td>";
+                                    echo "<td>" . $row["email"] . "</td>";
+                                    echo "</tr>";
                                 }
                             } else {
-                                echo "<tr><td colspan='4'>Please select a course to view students</td></tr>";
+                               echo "<tr><td colspan='5'>No records found</td></tr>"; // Changed from 6 to 5
                             }
+
                             ?>
+
                         </tbody>
                     </table>
                 </div>
+
             </div>
-        </div>
+            <div class="formDiv--" id="form" style="display:none;">
+
+                <form method="post" id="studentForm">
+                    <div style="display:flex; justify-content:space-around;">
+                        <div class="form-title">
+                            <p>Add Student</p>
+                        </div>
+                        <div>
+                            <span class="close">&times;</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div>
+                            <input type="text" name="firstName" placeholder="First Name" required>
+                            <input type="text" name="lastName" placeholder="Last Name" required>
+                            <input type="email" name="email" id="email" placeholder="Email Address (must be @dut4life.ac.za)" required>
+                            <div id="emailError" style="color: red; display: none; font-size: 12px; margin-top: -10px; margin-bottom: 10px;">
+                                Only @dut4life.ac.za emails are allowed
+                            </div>
+                            <input type="text" required id="registrationNumber" name="registrationNumber"
+                                placeholder="Registration Number"> <br>
+                            <p id="error" style="color: red; display: none;">Invalid characters in registration number.
+                            </p>
+
+                            <select required name="faculty">
+                                <option value="" selected>Select Faculty</option>
+                                <option value="FICT">Faculty of Information & Communication Technology</option>
+                            </select>
+
+                            <select required name="course">
+                                <option value="" selected>Select Course</option>
+                                <option value="BINCT_Y1">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 1)</option>
+                                <option value="BINCT_Y2">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 2)</option>
+                                <option value="BINCT_Y3">BACHELOR OF INFORMATION AND COMMUNICATIONS TECHNOLOGY (YEAR 3)</option>
+                                <option value="DICTAD_Y1">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 1)</option>
+                                <option value="DICTAD_Y2">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 2)</option>
+                                <option value="DICTAD_Y3">DIPLOMA IN INFORMATION AND COMMUNICATION TECHNOLOGY IN APPLICATION DEVELOPMENT (Year 3)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="form-title-image">
+                                <p>Take Student Pictures
+                                <p>
+                            </div>
+                            <div id="open_camera" class="image-box" onclick="takeMultipleImages()">
+                                <img src="resources/images/default.png" alt="Default Image">
+                            </div>
+                            <div id="multiple-images">
+
+
+
+                            </div>
+
+
+                        </div>
+                    </div>
+
+                    <input type="submit" class="btn-submit" value="Save Student" name="addStudent" id="submitBtn" />
+
+
+                </form>
+            </div>
+
     </section>
 
+
+
+    <?php js_asset(["admin_functions", "delete_request", "script", "active_link"]) ?>
+
     <script>
-        // Add the JavaScript for the dynamic unit dropdown here
-        const courseToUnits = {
-            "BINCT": ["CS101", "CS102", "CS103", "CS104", "CS105"],
-            "DIIAD": ["CS103", "CS104"],
-            "DIIBA": ["CS101", "CS103"]
-        };
+        const registrationNumberInput = document.getElementById('registrationNumber');
+        const errorMessage = document.getElementById('error');
 
-        const unitNames = {
-            "CS101": "Introduction to Computer Science",
-            "CS102": "Data Structures",
-            "CS103": "Database Systems",
-            "CS104": "Web Development",
-            "CS105": "Artificial Intelligence"
-        };
+        const invalidCharacters = /[\\/:*?"<>|]/g;
 
-        function updateUnits() {
-            const courseSelect = document.getElementById('courseSelect');
-            const selectedCourse = courseSelect.value;
-            const unitSelect = document.getElementById('unitSelect');
+        registrationNumberInput.addEventListener('input', () => {
+            const originalValue = registrationNumberInput.value;
 
-            // Reset unit dropdown
-            unitSelect.innerHTML = '<option value="" selected disabled>Select Module</option>';
+            const sanitizedValue = originalValue.replace(invalidCharacters, '');
 
-            if (!selectedCourse) return;
+            if (originalValue !== sanitizedValue) {
+                errorMessage.style.display = 'inline';
+                errorMessage.textContent = 'Invalid characters removed.';
+            } else {
+                errorMessage.style.display = 'none';
+            }
 
-            const unitsForCourse = courseToUnits[selectedCourse];
+            registrationNumberInput.value = sanitizedValue;
+        });
 
-            unitsForCourse.forEach(unitCode => {
-                const option = document.createElement('option');
-                option.value = unitCode;
-                option.textContent = `${unitCode} - ${unitNames[unitCode]}`;
-                unitSelect.appendChild(option);
-            });
+        // Client-side email validation for students
+        document.getElementById('email').addEventListener('blur', validateEmail);
+        document.getElementById('studentForm').addEventListener('submit', validateForm);
+
+        function validateEmail() {
+            const email = document.getElementById('email').value;
+            const emailError = document.getElementById('emailError');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (email) {
+                const domain = email.substring(email.lastIndexOf('@') + 1);
+                if (domain.toLowerCase() !== 'dut4life.ac.za') {
+                    emailError.style.display = 'block';
+                    submitBtn.disabled = true;
+                    return false;
+                } else {
+                    emailError.style.display = 'none';
+                    submitBtn.disabled = false;
+                    return true;
+                }
+            }
+            emailError.style.display = 'none';
+            submitBtn.disabled = false;
+            return true;
         }
 
-        function updateTable() {
-            console.log("update noted");
-            var courseSelect = document.getElementById("courseSelect");
-            var unitSelect = document.getElementById("unitSelect");
-
-            var selectedCourse = courseSelect.value;
-            var selectedUnit = unitSelect.value;
-
-            var url = "view-students";
-            if (selectedCourse && selectedUnit) {
-                url += "?course=" + encodeURIComponent(selectedCourse) + "&unit=" + encodeURIComponent(selectedUnit);
-                window.location.href = url;
-                console.log(url)
+        function validateForm(event) {
+            if (!validateEmail()) {
+                event.preventDefault();
+                alert('Please use a valid @dut4life.ac.za email address');
+                return false;
             }
+            return true;
         }
     </script>
-
-    <?php js_asset(["active_link", "min/js/filesaver", "min/js/xlsx"]) ?>
 </body>
+
 </html>
