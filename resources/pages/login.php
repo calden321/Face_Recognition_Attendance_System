@@ -489,7 +489,7 @@ body {
                         <i class="fas fa-user-tie"></i>
                         <select name="user_type" required>
                             <option value="">Select User Type</option>
-                            <option value="lecture">Lecture</option>
+                            <option value="lecture">Lecturer</option>
                             <option value="administrator">Administrator</option>
                         </select>
                     </div>

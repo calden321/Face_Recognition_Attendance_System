@@ -86,7 +86,7 @@ if (isset($_POST["addLecture"])) {
             <?php showMessage() ?>
             <div class="table-container">
                 <div class="title" id="showButton">
-                    <h2 class="section--title">Lectures</h2>
+                    <h2 class="section--title">Lecturers</h2>
                     <button class="add"><i class="ri-add-line"></i>Add lecture</button>
                 </div>
                 <div class="table">
@@ -134,7 +134,7 @@ if (isset($_POST["addLecture"])) {
                 <form method="POST" action="" name="addLecture" enctype="multipart/form-data" id="lectureForm">
                     <div style="display:flex; justify-content:space-around;">
                         <div class="form-title">
-                            <p>Add Lecture</p>
+                            <p>Add Lecturer</p>
                         </div>
                         <div>
                             <span class="close">&times;</span>

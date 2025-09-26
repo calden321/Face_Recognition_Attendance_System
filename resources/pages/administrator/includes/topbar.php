@@ -16,7 +16,7 @@
                 <li>
                     <a href="manage-lecture">
                         <span class="icon icon-1"><i class="ri-user-line"></i></span>
-                        <span class="navigation--item">Manage Lectures</span>
+                        <span class="navigation--item">Manage Lecturers</span>
                     </a>
                 </li>
                 <li>

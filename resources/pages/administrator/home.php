@@ -18,13 +18,6 @@
             <div class="overview">
                 <div class="title">
                     <h2 class="section--title">Overview</h2>
-                    <select name="date" id="date" class="dropdown">
-                        <option value="today">Today</option>
-                        <option value="lastweek">Last Week</option>
-                        <option value="lastmonth">Last Month</option>
-                        <option value="lastyear">Last Year</option>
-                        <option value="alltime">All Time</option>
-                    </select>
                 </div>
                 <div class="cards">
                     <div class="card card-1">
@@ -40,7 +33,7 @@
                     <div class="card card-1">
                         <div class="card--data">
                             <div class="card--content">
-                                <h5 class="card--title">Registered Lectures</h5>
+                                <h5 class="card--title">Registered Lecturers</h5>
                                 <h1><?php total_rows('tbllecture') ?></h1>
                             </div>
                             <i class="ri-user-line card--icon--lg"></i>
@@ -52,8 +45,8 @@
             <div class="table-container">
                 <a href="manage-lecture" style="text-decoration:none;">
                     <div class="title">
-                        <h2 class="section--title">Lectures</h2>
-                        <button class="add"><i class="ri-add-line"></i>Add lecture</button>
+                        <h2 class="section--title">Lecturers</h2>
+                        <button class="add"><i class="ri-add-line"></i>Add Lecturer</button>
                     </div>
                 </a>
                 <div class="table">

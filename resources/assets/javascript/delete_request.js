@@ -2,7 +2,15 @@ document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".delete").forEach(function (deleteIcon) {
     deleteIcon.addEventListener("click", function () {
       const recordId = this.getAttribute("data-id");
-      const dataName = this.getAttribute("data-name"); // Get the ID
+      const dataName = this.getAttribute("data-name");
+
+      // ✅ Show confirmation dialog
+      const confirmed = confirm(`Are you sure you want to delete this ${dataName} record?`);
+
+      if (!confirmed) {
+        return; // If cancelled, stop here
+      }
+
       fetch("handle_delete", {
         method: "POST",
         headers: {
