@@ -106,15 +106,13 @@ function captureImage(video) {
   return canvas.toDataURL("image/png");
 }
 
-//hide and display form
-
-// EDIT FUNCTIONALITY - NEW FUNCTIONS ADDED BELOW
+// EDIT FUNCTIONALITY
 
 // Function to open the edit modal and fetch data
 function openEditModal(entity, id, name) {
     console.log('DEBUG: Opening edit modal for:', entity, 'ID:', id, 'Name:', name);
     
-    // Show the form/modal that already exists for adding
+    // Show the form/modal
     document.getElementById('form').style.display = 'block';
     document.getElementById('overlay').style.display = 'block';
 
@@ -124,25 +122,19 @@ function openEditModal(entity, id, name) {
         formTitle.textContent = `Edit ${entity.charAt(0).toUpperCase() + entity.slice(1)}`;
     }
 
-    // Find the submit button and change its name and value for "Update"
-    const submitBtn = document.querySelector('.btn-submit, .submit');
+    // Update validation for edit mode
+    updateValidationForMode(true);
+
+    // Change submit button for update
+    const submitBtn = document.querySelector('.submit');
     if (submitBtn) {
         submitBtn.value = `Update ${entity.charAt(0).toUpperCase() + entity.slice(1)}`;
         submitBtn.name = `update${entity.charAt(0).toUpperCase() + entity.slice(1)}`;
-        
-        // Remove any existing event listeners to prevent conflicts
-        const newSubmitBtn = submitBtn.cloneNode(true);
-        submitBtn.parentNode.replaceChild(newSubmitBtn, submitBtn);
-        
-        // Add click event listener for update
-        newSubmitBtn.addEventListener('click', handleFormSubmit);
     }
 
-    // Now fetch the existing data
+    // Fetch existing data
     const fetchUrl = '/FaceRecognitionAttendanceSystem/resources/pages/administrator/handle_fetch.php';
-    console.log('DEBUG: Fetching from:', fetchUrl);
-    console.log('DEBUG: Sending data:', { id: id, name: name });
-
+    
     fetch(fetchUrl, {
         method: 'POST',
         headers: {
@@ -151,52 +143,31 @@ function openEditModal(entity, id, name) {
         body: JSON.stringify({ id: id, name: name })
     })
     .then(response => {
-        console.log('DEBUG: Response status:', response.status, response.statusText);
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         return response.json();
     })
     .then(data => {
-        console.log('DEBUG: Received response data:', data);
         if (data.success) {
-            console.log('DEBUG: Success! Form data to pre-fill:', data.data);
             // Pre-fill the form with the fetched data
             const formData = data.data;
             for (const key in formData) {
                 if (formData.hasOwnProperty(key) && key !== 'Id' && key !== 'dateRegistered' && key !== 'dateCreated' && key !== 'studentImage' && key !== 'password') {
                     const input = document.querySelector(`[name="${key}"]`);
                     if (input) {
-                        console.log('DEBUG: Setting input', key, 'to:', formData[key]);
                         input.value = formData[key];
-                    } else {
-                        console.log('DEBUG: Input not found for key:', key);
                     }
                 }
             }
 
-            // Store the ID of the record being edited in a hidden field for the update
-            let idInput = document.querySelector('input[name="editId"]');
-            if (!idInput) {
-                idInput = document.createElement('input');
-                idInput.type = 'hidden';
-                idInput.name = 'editId';
-                document.querySelector('form').appendChild(idInput);
-            }
-            idInput.value = id;
+            // Clear password field for editing
+            document.getElementById('password').value = '';
 
-            // Store the entity type (student/lecture) for the update
-            let entityInput = document.querySelector('input[name="editEntity"]');
-            if (!entityInput) {
-                entityInput = document.createElement('input');
-                entityInput.type = 'hidden';
-                entityInput.name = 'editEntity';
-                document.querySelector('form').appendChild(entityInput);
-            }
-            entityInput.value = entity;
+            // Store the ID and entity type for the update
+            setEditFields(id, entity);
 
         } else {
-            console.error('DEBUG: Error in response:', data.error);
             alert('Failed to fetch data for editing: ' + data.error);
         }
     })
@@ -206,21 +177,38 @@ function openEditModal(entity, id, name) {
     });
 }
 
-// Function to handle form submission (for both add and update)
-// Function to handle form submission (for both add and update)
+// Function to set edit hidden fields
+function setEditFields(id, entity) {
+    let idInput = document.querySelector('input[name="editId"]');
+    if (!idInput) {
+        idInput = document.createElement('input');
+        idInput.type = 'hidden';
+        idInput.name = 'editId';
+        document.querySelector('form').appendChild(idInput);
+    }
+    idInput.value = id;
+
+    let entityInput = document.querySelector('input[name="editEntity"]');
+    if (!entityInput) {
+        entityInput = document.createElement('input');
+        entityInput.type = 'hidden';
+        entityInput.name = 'editEntity';
+        document.querySelector('form').appendChild(entityInput);
+    }
+    entityInput.value = entity;
+}
+
+// Function to handle form submission
 function handleFormSubmit(e) {
     const editId = document.querySelector('input[name="editId"]');
     const editEntity = document.querySelector('input[name="editEntity"]');
     
     if (editId && editEntity) {
-        // This is an edit operation - prevent default and use AJAX
+        // This is an edit operation
         e.preventDefault();
         updateRecord(e, editId.value, editEntity.value);
-    } else {
-        // This is an add operation - let the form submit normally (don't prevent default)
-        // The form will submit to PHP as it normally would
-        return true;
     }
+    // For add operation, let the form submit normally
 }
 
 // Function to handle the update record operation
@@ -230,12 +218,9 @@ function updateRecord(e, editId, editEntity) {
     const form = e.target.closest('form');
     const formData = new FormData(form);
 
-    // Build an object of data to send
     let dataToSend = {};
     for (let [key, value] of formData.entries()) {
-        if (key !== 'editId' && key !== 'editEntity' && key !== 'capturedImage1' && 
-            key !== 'capturedImage2' && key !== 'capturedImage3' && 
-            key !== 'capturedImage4' && key !== 'capturedImage5') {
+        if (key !== 'editId' && key !== 'editEntity') {
             dataToSend[key] = value;
         }
     }
@@ -245,36 +230,29 @@ function updateRecord(e, editId, editEntity) {
         delete dataToSend.password;
     }
 
-let tableName;
-if (editEntity === 'student') {
-    tableName = 'students'; // becomes tblstudents
-} else if (editEntity === 'lecture') {
-    tableName = 'lecture'; // becomes tbllecture
-}
+    let tableName = editEntity === 'student' ? 'students' : 'lecture';
 
-fetch('/FaceRecognitionAttendanceSystem/resources/pages/administrator/handle_update.php', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-        id: editId,
-        name: tableName, // Use the correct table name
-        data: dataToSend
+    fetch('/FaceRecognitionAttendanceSystem/resources/pages/administrator/handle_update.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            id: editId,
+            name: tableName,
+            data: dataToSend
         })
     })
     .then(response => response.json())
-.then(data => {
-    if (data.success) {
-        alert('Update successful!');
-        closeForm();
-        
-        // Update the table row dynamically without refreshing
-        updateTableRow(editId, editEntity, dataToSend);
-    } else {
-        alert('Error updating: ' + data.error);
-    }
-})
+    .then(data => {
+        if (data.success) {
+            alert('Update successful!');
+            closeForm();
+            updateTableRow(editId, editEntity, dataToSend);
+        } else {
+            alert('Error updating: ' + data.error);
+        }
+    })
     .catch(error => {
         console.error('Error:', error);
         alert('An error occurred during update.');
@@ -286,55 +264,115 @@ function updateTableRow(id, entity, updatedData) {
     const row = document.getElementById(`row${entity}${id}`);
     
     if (row) {
-        // Update each cell with new data
         if (entity === 'lecture') {
-            row.cells[0].textContent = updatedData.firstName || '';
+            row.cells[0].textContent = (updatedData.firstName || '') + ' ' + (updatedData.lastName || '');
             row.cells[1].textContent = updatedData.email || '';
             row.cells[2].textContent = updatedData.phoneNumber || '';
-            row.cells[3].textContent = updatedData.faculty || ''; // This shows facultyCode as faculty
-            // dateCreated remains the same
+            row.cells[3].textContent = updatedData.faculty || '';
         } else if (entity === 'student') {
             row.cells[0].textContent = updatedData.registrationNumber || '';
             row.cells[1].textContent = updatedData.firstName || '';
             row.cells[2].textContent = updatedData.faculty || '';
-            row.cells[3].textContent = updatedData.course || ''; // This shows courseCode as course
+            row.cells[3].textContent = updatedData.course || '';
             row.cells[4].textContent = updatedData.email || '';
         }
     } else {
-        // If row not found, refresh the page
         location.reload();
     }
 }
 
-// Function to close form and reset edit state
-function closeForm() {
-    document.getElementById('form').style.display = 'none';
-    document.getElementById('overlay').style.display = 'none';
+// Function to completely reset the form to add mode
+function resetFormToAddMode() {
+    const form = document.getElementById('lectureForm');
+    if (!form) return;
     
-    // Remove edit hidden fields if they exist
+    // Remove all hidden edit fields
     const editIdInput = document.querySelector('input[name="editId"]');
     const editEntityInput = document.querySelector('input[name="editEntity"]');
-    
     if (editIdInput) editIdInput.remove();
     if (editEntityInput) editEntityInput.remove();
     
-    // Reset form title and submit button if needed
+    // Reset form title
     const formTitle = document.querySelector('.form-title p');
-    const submitBtn = document.querySelector('.btn-submit, .submit');
-    
-    if (formTitle && formTitle.textContent.includes('Edit')) {
-        formTitle.textContent = formTitle.textContent.replace('Edit', 'Add');
+    if (formTitle) {
+        formTitle.textContent = 'Add Lecturer';
     }
     
-    if (submitBtn && submitBtn.name.includes('update')) {
-        submitBtn.value = submitBtn.value.replace('Update', 'Save');
-        submitBtn.name = submitBtn.name.replace('update', 'add');
+    // Reset submit button
+    const submitBtn = document.querySelector('.submit');
+    if (submitBtn) {
+        submitBtn.value = 'Save Lecture';
+        submitBtn.name = 'addLecture';
+    }
+    
+    // Completely clear all form fields
+    form.reset();
+    
+    // Manually clear each input to ensure they're empty
+    const textInputs = form.querySelectorAll('input[type="text"], input[type="email"], input[type="password"]');
+    textInputs.forEach(input => {
+        input.value = '';
+    });
+    
+    // Reset select field
+    const select = form.querySelector('select[name="faculty"]');
+    if (select) {
+        select.selectedIndex = 0;
+    }
+    
+    // Update validation for add mode
+    updateValidationForMode(false);
+    
+    // Clear error messages
+    const errorMessages = document.querySelectorAll('#emailError, #phoneError, #passwordError');
+    errorMessages.forEach(error => {
+        error.style.display = 'none';
+    });
+    
+    // Enable submit button
+    const submitBtnElement = document.getElementById('submitBtn');
+    if (submitBtnElement) {
+        submitBtnElement.disabled = false;
     }
 }
 
-// Add event listeners for the edit icons when the page loads
+// Function to close form
+function closeForm() {
+    document.getElementById('form').style.display = 'none';
+    document.getElementById('overlay').style.display = 'none';
+    resetFormToAddMode(); // Always reset to add mode when closing
+}
+
+// Function to update validation rules based on mode
+function updateValidationForMode(isEditMode) {
+    const passwordField = document.getElementById('password');
+    const passwordNote = document.getElementById('passwordNote');
+    
+    if (isEditMode) {
+        passwordField.placeholder = "Password (leave empty to keep current)";
+        passwordField.required = false;
+        if (passwordNote) {
+            passwordNote.style.display = 'block';
+        }
+    } else {
+        passwordField.placeholder = "Password (min 8 characters)";
+        passwordField.required = true;
+        if (passwordNote) {
+            passwordNote.style.display = 'none';
+        }
+    }
+}
+
+// Function to show form for adding
+function showAddForm() {
+    resetFormToAddMode(); // Completely reset the form first
+    document.getElementById('form').style.display = 'block';
+    document.getElementById('overlay').style.display = 'block';
+}
+
+// Event listeners when the page loads
 document.addEventListener('DOMContentLoaded', function() {
-    // Event delegation for dynamically added edit icons
+    // Event delegation for edit icons
     document.body.addEventListener('click', function(e) {
         if (e.target.classList.contains('edit')) {
             const id = e.target.getAttribute('data-id');
@@ -347,18 +385,22 @@ document.addEventListener('DOMContentLoaded', function() {
         if (e.target.classList.contains('close')) {
             closeForm();
         }
+        
+        // Show add form when add button is clicked
+        if (e.target.classList.contains('add') || e.target.closest('.add')) {
+            showAddForm();
+        }
     });
 
     // Add event listener to form submit button
-    const submitBtn = document.querySelector('.btn-submit, .submit');
+    const submitBtn = document.querySelector('.submit');
     if (submitBtn) {
         submitBtn.addEventListener('click', handleFormSubmit);
     }
+    
+    // Direct event listener to the Add button
+    const addButton = document.querySelector('.add');
+    if (addButton) {
+        addButton.addEventListener('click', showAddForm);
+    }
 });
-
-// Function to show form for adding (complementary to closeForm)
-function showAddForm() {
-    closeForm(); // First close any edit state
-    document.getElementById('form').style.display = 'block';
-    document.getElementById('overlay').style.display = 'block';
-}
